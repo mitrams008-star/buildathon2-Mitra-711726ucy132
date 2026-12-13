@@ -1,19 +1,20 @@
-# 🎮 Game Name
+# 🎮 Cyber Shield: Data Defender
 
-> **One sentence:** what's the goal of the game?
+> **One sentence:** Control a firewall shield to catch safe green data packets while dodging malicious red malware threats before your system is breached.
 
-**Tool:** Pygame · **Made by:** Your Name (Register No.) · **Event:** Buildathon 2
+**Tool:** Pygame • **Made by:** Mitra (711726ucy132) • **Event:** Buildathon 2
 
 ## 🕹️ How to play
+
 | Key | Action |
 |---|---|
-| ← → ↑ ↓ | Move |
-| SPACE | Start / restart |
+| ← → | Move Cyber Shield left and right |
+| SPACE | Start / restart game |
 
 ## ✨ Features
-- Feature 1
-- Feature 2
-- Feature 3
+- **Dynamic Threat Scaling:** Falling speed increases automatically every 50 points to raise the challenge.
+- **Dual Object Mechanics:** Collect green data packets (+10 points) while avoiding instant-fail red malware blocks.
+- **Firewall Integrity System:** Tracks 3 system lives if safe packets slip past your defense.
 
 ## ▶️ How to run
 ```powershell
@@ -25,10 +26,13 @@ python game.py
 ```
 
 ## 📸 Screenshot
-![screenshot](screenshot.png)
+![screenshot](screenshot/screenshot.png.jpg)
 
 ## 🧠 What I learned
-- ...
+- Managing game states (`start`, `playing`, and `game_over`) inside a 60 FPS Pygame loop.
+- Using `pygame.Rect` collision detection and `random.randint()` to respawn falling objects dynamically.
 
-## 🔮 What I'd add next
-- ...
+## 🚀 What I'd add next
+- Power-up shields that temporarily block malware on contact.
+- Sound effects and background synth music using `pygame.mixer`.
+

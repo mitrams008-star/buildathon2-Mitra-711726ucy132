@@ -1,107 +1,132 @@
 """
 My Buildathon 2 project (Pygame)
-TODO: change this line to your game's name
+Cyber Shield: Data Defender
 
 Run (terminal inside the project-pygame folder):
     python game.py
 
-This boilerplate already works: a start screen, a player you move with the arrow keys,
-and a game-over screen. Fill in the TODOs to turn it into YOUR game.
-
-Game states:  "start"  ->  SPACE  ->  "playing"  ->  (your rule)  ->  "game_over"  ->  SPACE  ->  "playing"
+Game states: "start" -> SPACE -> "playing" -> (hit malware / miss 3 packets) -> "game_over" -> SPACE -> "playing"
 """
-import random      # for random positions: random.randint(0, WIDTH - 40)
-
+import random
 import pygame
 
 # ---------- Setup ----------
 pygame.init()
 WIDTH, HEIGHT = 800, 600
 screen = pygame.display.set_mode((WIDTH, HEIGHT))
-pygame.display.set_caption("My Game")          # TODO: your game's name
+pygame.display.set_caption("Cyber Shield: Data Defender")
 clock = pygame.time.Clock()
 font = pygame.font.SysFont(None, 36)
-big_font = pygame.font.SysFont(None, 80)
+big_font = pygame.font.SysFont(None, 72)
 
-# Colours (R, G, B). TODO: choose your own
-BG = (24, 26, 38)
-WHITE = (255, 255, 255)
-PLAYER_COLOR = (80, 200, 255)
-GOLD = (255, 210, 0)
+# Colours (R, G, B)
+BG = (15, 23, 42)          # Dark cyber navy
+WHITE = (248, 250, 252)
+PLAYER_COLOR = (56, 189, 248)  # Cyan shield
+GOLD = (34, 197, 94)       # Safe data packet (Green)
+RED = (239, 68, 68)        # Malware threat (Red)
 
-PLAYER_SPEED = 7
+PLAYER_SPEED = 8
 
 
 def reset_game():
-    """Set every game variable back to its starting value (start and restart)."""
-    global player, score
-    player = pygame.Rect(WIDTH // 2 - 25, HEIGHT - 80, 50, 50)
+    global player, packets, malwares, score, lives, state
+    player = pygame.Rect(WIDTH // 2 - 40, HEIGHT - 60, 80, 20)
+    packets = [pygame.Rect(random.randint(20, WIDTH - 40), random.randint(-300, -40), 25, 25) for _ in range(3)]
+    malwares = [pygame.Rect(random.randint(20, WIDTH - 40), random.randint(-400, -60), 30, 30) for _ in range(3)]
     score = 0
-    # TODO: reset your own variables here too (list of enemies, lives, timer...)
-    # Remember to add their names to the "global" line above.
+    lives = 3
+    state = "playing"
 
 
-def draw_text(text, the_font, color, center_y):
-    """Draw text centred horizontally at height center_y."""
-    surface = the_font.render(text, True, color)
-    screen.blit(surface, surface.get_rect(center=(WIDTH // 2, center_y)))
-
-
-reset_game()
+# Initial setup before starting
+player = pygame.Rect(WIDTH // 2 - 40, HEIGHT - 60, 80, 20)
+packets = []
+malwares = []
+score = 0
+lives = 3
 state = "start"
-running = True
 
-# ---------- Game loop ----------
+# ---------- Main Loop ----------
+running = True
 while running:
-    # ===== 1. EVENTS =====
+    clock.tick(60)
+
+    # 1. EVENTS
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             running = False
-        if event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE:
-            if state in ("start", "game_over"):
+        if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_SPACE and state in ("start", "game_over"):
                 reset_game()
-                state = "playing"
-        # TEMPORARY: press Q to test the game-over screen. Remove it when you add your own rule.
-        if event.type == pygame.KEYDOWN and event.key == pygame.K_q and state == "playing":
-            state = "game_over"
 
-    # ===== 2. UPDATE =====
+    # 2. UPDATE
     if state == "playing":
         keys = pygame.key.get_pressed()
-        if keys[pygame.K_LEFT]:
+        if keys[pygame.K_LEFT] and player.left > 0:
             player.x -= PLAYER_SPEED
-        if keys[pygame.K_RIGHT]:
+        if keys[pygame.K_RIGHT] and player.right < WIDTH:
             player.x += PLAYER_SPEED
-        if keys[pygame.K_UP]:
-            player.y -= PLAYER_SPEED
-        if keys[pygame.K_DOWN]:
-            player.y += PLAYER_SPEED
-        player.clamp_ip(screen.get_rect())      # stay inside the window
 
-        # TODO: move your objects (falling items, enemies, bullets...)
-        # TODO: check collisions with player.colliderect(other_rect)
-        # TODO: change the score:  score += 1
-        # TODO: your game-over rule, e.g.  if lives == 0: state = "game_over"
+        # Speed scales slightly as score increases
+        fall_speed = 4 + (score // 50)
 
-    # ===== 3. DRAW =====
+        # Move safe data packets
+        for p in packets:
+            p.y += fall_speed
+            if p.colliderect(player):
+                score += 10
+                p.x = random.randint(20, WIDTH - 40)
+                p.y = random.randint(-150, -30)
+            elif p.top > HEIGHT:
+                lives -= 1
+                p.x = random.randint(20, WIDTH - 40)
+                p.y = random.randint(-150, -30)
+
+        # Move malware threats
+        for m in malwares:
+            m.y += fall_speed + 1
+            if m.colliderect(player):
+                state = "game_over"
+            elif m.top > HEIGHT:
+                m.x = random.randint(20, WIDTH - 40)
+                m.y = random.randint(-200, -40)
+
+        if lives <= 0:
+            state = "game_over"
+
+    # 3. DRAW
     screen.fill(BG)
 
     if state == "start":
-        draw_text("MY GAME", big_font, GOLD, 230)              # TODO: your game's name
-        draw_text("Arrow keys to move", font, WHITE, 320)      # TODO: your instructions
-        draw_text("Press SPACE to start", font, WHITE, 370)
+        title = big_font.render("CYBER SHIELD", True, PLAYER_COLOR)
+        sub = font.render("Catch Green Data | Dodge Red Malware", True, WHITE)
+        prompt = font.render("Press SPACE to Start", True, GOLD)
+        screen.blit(title, (WIDTH // 2 - title.get_width() // 2, HEIGHT // 2 - 90))
+        screen.blit(sub, (WIDTH // 2 - sub.get_width() // 2, HEIGHT // 2 - 10))
+        screen.blit(prompt, (WIDTH // 2 - prompt.get_width() // 2, HEIGHT // 2 + 50))
 
     elif state == "playing":
-        pygame.draw.rect(screen, PLAYER_COLOR, player, border_radius=8)
-        # TODO: draw your objects here
-        screen.blit(font.render(f"Score: {score}", True, WHITE), (10, 10))
+        pygame.draw.rect(screen, PLAYER_COLOR, player, border_radius=6)
+        for p in packets:
+            pygame.draw.rect(screen, GOLD, p, border_radius=4)
+        for m in malwares:
+            pygame.draw.rect(screen, RED, m, border_radius=4)
 
-    else:  # game_over
-        draw_text("GAME OVER", big_font, (255, 90, 90), 230)
-        draw_text(f"Score: {score}", font, WHITE, 320)
-        draw_text("Press SPACE to play again", font, WHITE, 370)
+        score_text = font.render(f"Score: {score}", True, WHITE)
+        lives_text = font.render(f"Firewall Integrity: {lives}", True, GOLD)
+        screen.blit(score_text, (20, 20))
+        screen.blit(lives_text, (WIDTH - lives_text.get_width() - 20, 20))
+
+    elif state == "game_over":
+        over = big_font.render("SYSTEM BREACHED!", True, RED)
+        final_score = font.render(f"Final Score: {score}", True, WHITE)
+        restart = font.render("Press SPACE to Reboot", True, PLAYER_COLOR)
+        screen.blit(over, (WIDTH // 2 - over.get_width() // 2, HEIGHT // 2 - 80))
+        screen.blit(final_score, (WIDTH // 2 - final_score.get_width() // 2, HEIGHT // 2))
+        screen.blit(restart, (WIDTH // 2 - restart.get_width() // 2, HEIGHT // 2 + 60))
 
     pygame.display.flip()
-    clock.tick(60)
 
 pygame.quit()
+
